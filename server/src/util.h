@@ -93,15 +93,15 @@ struct Util
    */
   static l4_uint64_t read_tsc()
   {
-#if defined(ARCH_arm) && defined(CONFIG_CPU_ARMV7PLUS)
+#if defined(__arm__) && __ARM_ARCH >= 7
     l4_uint64_t v;
     asm volatile("mrrc p15, 1, %Q0, %R0, c14" : "=r" (v));
     return v;
-#elif defined(ARCH_arm64)
+#elif defined(__aarch64__)
     l4_uint64_t v;
     asm volatile("mrs %0, CNTVCT_EL0" : "=r" (v));
     return v;
-#elif defined(ARCH_x86) || defined(ARCH_amd64)
+#elif defined(__i386__) || defined(__x86_64__)
     l4_umword_t lo, hi;
     asm volatile ("rdtsc" : "=a"(lo), "=d"(hi));
     return (l4_uint64_t{hi} << 32) | lo;
@@ -113,11 +113,11 @@ struct Util
   /// Returns 0 if no fine-grained clock available.
   static l4_uint64_t freq_tsc_hz()
   {
-#if defined(ARCH_arm) && defined(CONFIG_CPU_ARMV7PLUS)
+#if defined(__arm__) && __ARM_ARCH >= 7
     return generic_timer_freq;
-#elif defined(ARCH_arm64)
+#elif defined(__aarch64__)
     return generic_timer_freq;
-#elif defined(ARCH_x86) || defined(ARCH_amd64)
+#elif defined(__i386__) || defined(__x86_64__)
     return cpu_freq_khz * 1000;
 #else
     return 0;
@@ -127,10 +127,10 @@ struct Util
   /// Returns 0 if no fine-grained clock available.
   static l4_uint64_t tsc_to_us(l4_uint64_t tsc)
   {
-#if (defined(ARCH_arm) || defined(ARCH_arm64)) && defined(CONFIG_CPU_ARMV7PLUS)
+#if (defined(__arm__) || defined(__aarch64__)) && __ARM_ARCH >= 7
     l4_uint64_t freq = freq_tsc_hz();
     return freq ? tsc * 1000000 / freq : 0;
-#elif defined(ARCH_x86)
+#elif defined(__i386__)
     l4_uint32_t dummy;
     l4_uint64_t us;
     asm ("movl  %%edx, %%ecx \n\t"
@@ -143,7 +143,7 @@ struct Util
         :"=A" (us), "=&c" (dummy)
         :"0" (tsc), "g" (scaler_tsc_to_us));
     return us;
-#elif defined(ARCH_amd64)
+#elif defined(__x86_64__)
     l4_uint64_t us, dummy;
     asm ("mulq %3; shrd $32, %%rdx, %%rax"
          :"=a"(us), "=d"(dummy)
@@ -157,10 +157,10 @@ struct Util
 
   static l4_uint64_t tsc_to_ms(l4_uint64_t tsc)
   {
-#if (defined(ARCH_arm) || defined(ARCH_arm64)) && defined(CONFIG_CPU_ARMV7PLUS)
+#if (defined(__arm__) || defined(__aarch64__)) && __ARM_ARCH >= 7
     l4_uint64_t freq = freq_tsc_hz();
     return freq ? tsc * 1000 / freq : 0;
-#elif defined(ARCH_x86) || defined(ARCH_amd64)
+#elif defined(__i386__) || defined(__x86_64__)
     return tsc_to_us(tsc) / 1000;
 #else
     static_cast<void>(tsc);
@@ -169,10 +169,10 @@ struct Util
   }
 
   static bool tsc_init_success;
-#if defined(ARCH_x86) || defined(ARCH_amd64)
+#if defined(__i386__) || defined(__x86_64__)
   static l4_uint32_t scaler_tsc_to_us;
   static l4_umword_t cpu_freq_khz;
-#elif (defined(ARCH_arm) || defined(ARCH_arm64)) && defined(CONFIG_CPU_ARMV7PLUS)
+#elif (defined(__arm__) || defined(__aarch64__)) && __ARM_ARCH >= 7
   // generic timer and MRCC instruction was introduced with ARMv7
   static l4_uint32_t generic_timer_freq;
 #endif
